@@ -1,0 +1,17 @@
+services:
+  badger-build:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PICO_SDK_VERSION: "2.1.0"  # Specify Pico SDK version
+    image: badger2350-build:latest
+    container_name: badger2350-builder
+    volumes:
+      - .:/workspace
+    working_dir: /workspace
+    stdin_open: true
+    tty: true
+    environment:
+      # Pico SDK is installed at /opt/pico-sdk in the container
+      PICO_SDK_PATH: /opt/pico-sdk
