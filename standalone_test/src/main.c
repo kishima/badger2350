@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "pico/stdlib.h"
+#include "hardware_init.h"
 #include "psram.h"
 #include "ssd1680.h"
 
@@ -83,19 +84,34 @@ static void draw_stripes(uint8_t *framebuffer, int spacing) {
 }
 
 int main() {
-    // Initialize stdio for debug output
-    stdio_init_all();
-    sleep_ms(2000);  // Wait for USB serial to be ready
+    // === MicroPython-style Hardware Initialization ===
+    // Initialize hardware using the same sequence as MicroPython
+    hardware_init_config_t hw_config = HARDWARE_INIT_CONFIG_DEFAULT;
+    hw_config.psram_cs_pin = PSRAM_CS_PIN;
+
+    hardware_init_result_t hw_result = hardware_init(&hw_config);
+
+    // Wait for USB serial to be ready
+    sleep_ms(2000);
 
     printf("\n");
     printf("========================================\n");
     printf(" Badger 2350 Standalone Test\n");
     printf(" PSRAM + E-Paper Display Demo\n");
+    printf(" (MicroPython-style initialization)\n");
     printf("========================================\n\n");
 
-    // Initialize PSRAM
-    printf("Initializing PSRAM on pin %d...\n", PSRAM_CS_PIN);
-    size_t psram_size = psram_init(PSRAM_CS_PIN);
+    // Print hardware initialization summary
+    hardware_print_info(&hw_result);
+
+    if (!hw_result.success) {
+        printf("ERROR: Hardware initialization failed!\n");
+        while (1) {
+            tight_loop_contents();
+        }
+    }
+
+    size_t psram_size = hw_result.psram_size;
 
     if (psram_size == 0) {
         printf("ERROR: PSRAM not detected!\n");
@@ -103,10 +119,6 @@ int main() {
             tight_loop_contents();
         }
     }
-
-    printf("PSRAM detected: %u MB (%u bytes)\n",
-           (unsigned int)(psram_size / (1024 * 1024)),
-           (unsigned int)psram_size);
 
     // Test PSRAM with read/write (small test)
     printf("Testing PSRAM read/write (1KB)...\n");

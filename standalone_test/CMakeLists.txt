@@ -10,9 +10,13 @@ set(PICO_PLATFORM rp2350-arm-s CACHE STRING "Pico platform")
 set(PICO_BOARD pimoroni_badger2350 CACHE STRING "Pico board")
 
 # Include the Pico SDK
-# Use official Pico SDK (set via environment variable or default path)
+# PICO_SDK_PATH must be set via environment variable
 if(NOT DEFINED PICO_SDK_PATH)
-    set(PICO_SDK_PATH "${CMAKE_CURRENT_LIST_DIR}/../pico-sdk" CACHE PATH "Path to the Pico SDK")
+    if(DEFINED ENV{PICO_SDK_PATH})
+        set(PICO_SDK_PATH $ENV{PICO_SDK_PATH} CACHE PATH "Path to the Pico SDK")
+    else()
+        message(FATAL_ERROR "PICO_SDK_PATH environment variable must be set")
+    endif()
 endif()
 
 # Use local board definition
@@ -36,6 +40,7 @@ add_executable(badger2350_standalone
     src/psram.c
     src/ssd1680.c
     src/panic.c
+    src/hardware_init.c
 )
 
 # Include directories
@@ -50,6 +55,7 @@ target_link_libraries(badger2350_standalone
     hardware_gpio
     hardware_clocks
     hardware_sync
+    pico_aon_timer
 )
 
 # Enable both USB and UART serial output
@@ -64,4 +70,8 @@ target_compile_definitions(badger2350_standalone PRIVATE
     PICO_BOARD="pimoroni_badger2350"
     PICO_RP2350A=1
     PICO_FLASH_SIZE_BYTES=16777216
+    # PLL settings for 48MHz (matching MicroPython)
+    PLL_SYS_VCO_FREQ_HZ=768000000
+    PLL_SYS_POSTDIV1=4
+    PLL_SYS_POSTDIV2=4
 )

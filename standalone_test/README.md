@@ -60,7 +60,7 @@ cd standalone_test
 docker compose run --rm badger-build /bin/bash -c '
   cd /workspace/standalone_test/build
   cmake ..
-  make -j$(nproc)
+  make
 '
 ```
 

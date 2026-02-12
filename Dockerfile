@@ -27,7 +27,7 @@ RUN cd /tmp && \
 RUN python3 -m pip install --break-system-packages littlefs-python==0.12.0 platformdirs pyserial
 
 # Install Pico SDK
-ARG PICO_SDK_VERSION=2.1.0
+ARG PICO_SDK_VERSION=2.2.0
 RUN git clone --branch ${PICO_SDK_VERSION} --depth 1 \
     https://github.com/raspberrypi/pico-sdk.git /opt/pico-sdk && \
     cd /opt/pico-sdk && \

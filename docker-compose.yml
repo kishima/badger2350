@@ -4,7 +4,7 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        PICO_SDK_VERSION: "2.1.0"  # Specify Pico SDK version
+        PICO_SDK_VERSION: "2.2.0"  # Specify Pico SDK version
     image: badger2350-build:latest
     container_name: badger2350-builder
     volumes:
