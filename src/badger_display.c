@@ -84,7 +84,8 @@ c_draw_text(mrbc_vm *vm, mrbc_value *v, int argc)
   const char *text = (const char *)GET_STRING_ARG(3);
   int color = GET_INT_ARG(4);
   int font_size = (argc >= 5) ? GET_INT_ARG(5) : 16;
-  BadgerDisplay_draw_text(x, y, text, (unsigned char)color, font_size);
+  int bold = (argc >= 6) ? GET_INT_ARG(6) : 0;
+  BadgerDisplay_draw_text(x, y, text, (unsigned char)color, font_size, bold);
   SET_NIL_RETURN();
 }
 

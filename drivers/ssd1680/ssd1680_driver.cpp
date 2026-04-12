@@ -116,7 +116,7 @@ void SSD1680Driver::draw_bitmap(int x, int y, int w, int h, const uint32_t *rows
     }
 }
 
-void SSD1680Driver::draw_text(int x, int y, const char *text, uint8_t color, int font_size) {
+void SSD1680Driver::draw_text(int x, int y, const char *text, uint8_t color, int font_size, bool bold) {
     const uint8_t *font;
     int char_w, char_h, bytes_per_char;
 
@@ -153,9 +153,11 @@ void SSD1680Driver::draw_text(int x, int y, const char *text, uint8_t color, int
 
             for (int col = 0; col < char_w; col++) {
                 int px = cx + col;
-                if (px < 0 || px >= WIDTH) continue;
                 if (bits & (0x8000 >> col)) {
-                    framebuffer[px + py * WIDTH] = c32;
+                    if (px >= 0 && px < WIDTH)
+                        framebuffer[px + py * WIDTH] = c32;
+                    if (bold && px + 1 >= 0 && px + 1 < WIDTH)
+                        framebuffer[(px + 1) + py * WIDTH] = c32;
                 }
             }
         }

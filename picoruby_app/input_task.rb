@@ -47,16 +47,16 @@ while true
   end
 
   if button_pressed?(BTN_UP)
-    puts "[input] UP - prev page"
-    $page = 0
+    $page = ($page - 1) % (PAGE_MAX + 1)
     $page_changed = true
+    puts "[input] UP - page #{$page}"
     sleep_ms 300
   end
 
   if button_pressed?(BTN_DOWN)
-    puts "[input] DOWN - next page"
-    $page = 1
+    $page = ($page + 1) % (PAGE_MAX + 1)
     $page_changed = true
+    puts "[input] DOWN - page #{$page}"
     sleep_ms 300
   end
 

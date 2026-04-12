@@ -13,7 +13,7 @@ void ssd1680_init_with_psram(void *psram_base);
 void ssd1680_clear(void);
 void ssd1680_set_pixel(int x, int y, unsigned char value);
 void ssd1680_draw_bitmap(int x, int y, int w, int h, const unsigned int *rows, unsigned char color);
-void ssd1680_draw_text(int x, int y, const char *text, unsigned char color, int font_size);
+void ssd1680_draw_text(int x, int y, const char *text, unsigned char color, int font_size, int bold);
 void ssd1680_draw_image(int x, int y, int w, int h, const unsigned char *data);
 void ssd1680_draw_image_scaled(int x, int y, int src_w, int src_h, const unsigned char *data, int dst_w, int dst_h);
 int  ssd1680_find_and_draw_image(const char *name, int x, int y, int dst_w, int dst_h);

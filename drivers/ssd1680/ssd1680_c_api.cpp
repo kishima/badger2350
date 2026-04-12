@@ -27,8 +27,8 @@ void ssd1680_draw_bitmap(int x, int y, int w, int h, const unsigned int *rows, u
     driver.draw_bitmap(x, y, w, h, (const uint32_t *)rows, color);
 }
 
-void ssd1680_draw_text(int x, int y, const char *text, unsigned char color, int font_size) {
-    driver.draw_text(x, y, text, color, font_size);
+void ssd1680_draw_text(int x, int y, const char *text, unsigned char color, int font_size, int bold) {
+    driver.draw_text(x, y, text, color, font_size, bold != 0);
 }
 
 void ssd1680_draw_image(int x, int y, int w, int h, const unsigned char *data) {

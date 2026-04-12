@@ -21,8 +21,8 @@ void BadgerDisplay_draw_bitmap(int x, int y, int w, int h, const unsigned int *r
     ssd1680_draw_bitmap(x, y, w, h, rows, color);
 }
 
-void BadgerDisplay_draw_text(int x, int y, const char *text, unsigned char color, int font_size) {
-    ssd1680_draw_text(x, y, text, color, font_size);
+void BadgerDisplay_draw_text(int x, int y, const char *text, unsigned char color, int font_size, int bold) {
+    ssd1680_draw_text(x, y, text, color, font_size, bold);
 }
 
 void BadgerDisplay_draw_image(int x, int y, int w, int h, const unsigned char *data) {
