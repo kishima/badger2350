@@ -10,11 +10,12 @@
 #include "hardware/pll.h"
 #include "hardware/vreg.h"
 #include "hardware/resets.h"
+#include "psram.h"
 
 #include "main_task.c"
 #include "input_task.c"
 
-extern void mrbc_badger_display_init(mrbc_vm *vm);
+extern void mrbc_badger_display_init(mrbc_vm *vm, void *psram_fb);
 
 #define HEAP_SIZE (200 * 1024)
 static uint8_t heap_pool[HEAP_SIZE] __attribute__((aligned(8)));
@@ -169,11 +170,34 @@ static void c_power_sleep(mrbc_vm *vm, mrbc_value *v, int argc) {
     powman_enter_off();
 }
 
+// PSRAM state (accessible from badger_display.c)
+static void *psram_framebuffer = NULL;
+
 int main() {
     stdio_init_all();
     sleep_ms(2000);
 
     printf("=== PicoRuby + Badger 2350 ===\n");
+
+    // Show SRAM usage
+    extern char __StackLimit, __bss_end__;
+    uint32_t sram_used = (uint32_t)&__bss_end__;
+    uint32_t sram_total = 520 * 1024;
+    uint32_t stack_limit = (uint32_t)&__StackLimit;
+    printf("SRAM: used ~%u KB, stack_limit=0x%08x, free ~%u KB / %u KB\n",
+           (unsigned)(sram_used - 0x20000000) / 1024,
+           (unsigned)stack_limit,
+           (unsigned)(sram_total - (sram_used - 0x20000000)) / 1024,
+           (unsigned)sram_total / 1024);
+
+    // Initialize PSRAM (GPIO 8 = BW_PSRAM_CS)
+    size_t psram_size = psram_init(8);
+    if (psram_size > 0) {
+        printf("PSRAM detected: %u bytes (%u KB)\n", (unsigned)psram_size, (unsigned)psram_size / 1024);
+        psram_framebuffer = psram_get_base();
+    } else {
+        printf("PSRAM not detected, using SRAM framebuffer\n");
+    }
 
     mrbc_init(heap_pool, HEAP_SIZE);
     printf("[1] mrbc_init done\n");
@@ -207,7 +231,7 @@ int main() {
     board_init_buttons();
     board_init_power();
 
-    mrbc_badger_display_init(vm);
+    mrbc_badger_display_init(vm, psram_framebuffer);
     printf("[3] mrbc_badger_display_init done\n");
 
     printf("[4] mrbc_run starting...\n");

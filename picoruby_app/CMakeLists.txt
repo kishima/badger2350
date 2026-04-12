@@ -4,6 +4,7 @@ set(PICORUBY_ROOT ${CMAKE_SOURCE_DIR}/../lib/picoruby)
 set(R2P2_CONFIG "badger2350")
 set(PICORBC ${PICORUBY_ROOT}/build/host/bin/picorbc)
 set(SSD1680_DIR ${CMAKE_SOURCE_DIR}/../drivers/ssd1680)
+set(PSRAM_DIR ${CMAKE_SOURCE_DIR}/../drivers/psram)
 
 set(PICO_BOARD pimoroni_badger2350)
 set(PICO_BOARD_HEADER_DIRS ${CMAKE_SOURCE_DIR}/../board)
@@ -32,6 +33,7 @@ add_executable(badger_picoruby
   hal_stub.c
   ${SSD1680_DIR}/ssd1680_driver.cpp
   ${SSD1680_DIR}/ssd1680_c_api.cpp
+  ${PSRAM_DIR}/psram.c
   ${CMAKE_SOURCE_DIR}/../src/badger_display.c
   ${CMAKE_SOURCE_DIR}/../src/badger_port.c
 )
@@ -53,6 +55,7 @@ target_include_directories(badger_picoruby PRIVATE
   ${CMAKE_SOURCE_DIR}
   ${CMAKE_BINARY_DIR}/mrb
   ${SSD1680_DIR}
+  ${PSRAM_DIR}
   ${CMAKE_SOURCE_DIR}/../include
   ${PICORUBY_ROOT}/include
   ${PICORUBY_ROOT}/build/${R2P2_CONFIG}/include

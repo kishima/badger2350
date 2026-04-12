@@ -5,6 +5,10 @@ void BadgerDisplay_init(void) {
     ssd1680_init();
 }
 
+void BadgerDisplay_init_with_psram(void *psram_base) {
+    ssd1680_init_with_psram(psram_base);
+}
+
 void BadgerDisplay_clear(void) {
     ssd1680_clear();
 }

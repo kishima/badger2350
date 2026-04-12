@@ -9,6 +9,10 @@ void ssd1680_init(void) {
     driver.init();
 }
 
+void ssd1680_init_with_psram(void *psram_base) {
+    driver.init_with_buffer((uint32_t *)psram_base);
+}
+
 void ssd1680_clear(void) {
     driver.clear();
 }

@@ -40,13 +40,13 @@ enum reg {
     SRYC     = 0x4F,
 };
 
-static uint32_t __attribute__((section(".uninitialized_data"))) __attribute__((aligned(4)))
-    framebuffer[SSD1680Driver::WIDTH * SSD1680Driver::HEIGHT];
+// Framebuffer pointer: set to PSRAM or SRAM by init functions
+static uint32_t *framebuffer = NULL;
 
 static uint8_t __attribute__((section(".uninitialized_data")))
     backbuffer[(SSD1680Driver::WIDTH * SSD1680Driver::HEIGHT) / 8];
 
-void SSD1680Driver::init() {
+static void init_spi_and_display(spi_inst_t *spi, uint CS, uint DC, uint SCK, uint MOSI, uint BUSY, uint RESET) {
     spi_init(spi, 12'000'000);
 
     gpio_set_function(DC, GPIO_FUNC_SIO);
@@ -65,7 +65,20 @@ void SSD1680Driver::init() {
 
     gpio_set_function(SCK,  GPIO_FUNC_SPI);
     gpio_set_function(MOSI, GPIO_FUNC_SPI);
+}
 
+void SSD1680Driver::init() {
+    // Fallback: allocate framebuffer in SRAM (186KB - use only if PSRAM unavailable)
+    framebuffer = (uint32_t *)malloc(WIDTH * HEIGHT * sizeof(uint32_t));
+    init_spi_and_display(spi, CS, DC, SCK, MOSI, BUSY, RESET);
+    setup();
+    write_luts();
+    clear();
+}
+
+void SSD1680Driver::init_with_buffer(uint32_t *fb) {
+    framebuffer = fb;
+    init_spi_and_display(spi, CS, DC, SCK, MOSI, BUSY, RESET);
     setup();
     write_luts();
     clear();

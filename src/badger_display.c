@@ -1,6 +1,9 @@
 #include <mrubyc.h>
 #include "badger_display.h"
 
+// PSRAM framebuffer pointer (set by mrbc_badger_display_init)
+static void *s_psram_fb = NULL;
+
 /*
  * BadgerDisplay.new
  */
@@ -8,7 +11,11 @@ static void
 c_new(mrbc_vm *vm, mrbc_value *v, int argc)
 {
   mrbc_value instance = mrbc_instance_new(vm, v[0].cls, 0);
-  BadgerDisplay_init();
+  if (s_psram_fb) {
+    BadgerDisplay_init_with_psram(s_psram_fb);
+  } else {
+    BadgerDisplay_init();
+  }
   SET_RETURN(instance);
 }
 
@@ -75,8 +82,10 @@ c_height(mrbc_vm *vm, mrbc_value *v, int argc)
 }
 
 void
-mrbc_badger_display_init(mrbc_vm *vm)
+mrbc_badger_display_init(mrbc_vm *vm, void *psram_fb)
 {
+  s_psram_fb = psram_fb;
+
   mrbc_class *cls = mrbc_define_class(vm, "BadgerDisplay", mrbc_class_object);
 
   mrbc_define_method(vm, cls, "new", c_new);

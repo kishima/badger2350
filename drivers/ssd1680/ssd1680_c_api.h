@@ -9,6 +9,7 @@ extern "C" {
 #define SSD1680_HEIGHT 176
 
 void ssd1680_init(void);
+void ssd1680_init_with_psram(void *psram_base);
 void ssd1680_clear(void);
 void ssd1680_set_pixel(int x, int y, unsigned char value);
 void ssd1680_update(void);

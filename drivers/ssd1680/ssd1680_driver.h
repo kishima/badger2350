@@ -17,6 +17,7 @@ public:
     ~SSD1680Driver() = default;
 
     void init();
+    void init_with_buffer(uint32_t *fb);
     void clear();
     void set_pixel(int x, int y, uint8_t value);
     void update();

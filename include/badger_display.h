@@ -6,6 +6,7 @@ extern "C" {
 #endif
 
 void BadgerDisplay_init(void);
+void BadgerDisplay_init_with_psram(void *psram_base);
 void BadgerDisplay_clear(void);
 void BadgerDisplay_set_pixel(int x, int y, unsigned char value);
 void BadgerDisplay_update(void);
