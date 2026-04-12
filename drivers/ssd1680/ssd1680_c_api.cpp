@@ -1,5 +1,7 @@
 #include "ssd1680_driver.h"
 #include "ssd1680_c_api.h"
+#include "image_registry.h"
+#include <string.h>
 
 static SSD1680Driver driver;
 
@@ -27,6 +29,29 @@ void ssd1680_draw_bitmap(int x, int y, int w, int h, const unsigned int *rows, u
 
 void ssd1680_draw_text(int x, int y, const char *text, unsigned char color, int font_size) {
     driver.draw_text(x, y, text, color, font_size);
+}
+
+void ssd1680_draw_image(int x, int y, int w, int h, const unsigned char *data) {
+    driver.draw_image(x, y, w, h, data);
+}
+
+void ssd1680_draw_image_scaled(int x, int y, int src_w, int src_h, const unsigned char *data, int dst_w, int dst_h) {
+    driver.draw_image_scaled(x, y, src_w, src_h, data, dst_w, dst_h);
+}
+
+int ssd1680_find_and_draw_image(const char *name, int x, int y, int dst_w, int dst_h) {
+    for (int i = 0; image_registry[i].name != NULL; i++) {
+        if (strcmp(image_registry[i].name, name) == 0) {
+            const badger_image_t *img = &image_registry[i];
+            if (dst_w > 0 && dst_h > 0) {
+                driver.draw_image_scaled(x, y, img->w, img->h, img->data, dst_w, dst_h);
+            } else {
+                driver.draw_image(x, y, img->w, img->h, img->data);
+            }
+            return 1;
+        }
+    }
+    return 0;
 }
 
 void ssd1680_update(void) {

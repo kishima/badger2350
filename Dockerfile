@@ -11,6 +11,7 @@ RUN apt-get update && apt-get install -y \
     cmake \
     curl \
     git \
+    imagemagick \
     python3 \
     python3-pip \
     ruby \
@@ -20,7 +21,7 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Ruby gems
-RUN gem install bundler rake
+RUN gem install bundler rake mini_magick
 
 # Install ARM GNU Toolchain
 RUN mkdir -p /opt/arm-toolchain && \

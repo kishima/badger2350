@@ -25,6 +25,10 @@ void BadgerDisplay_draw_text(int x, int y, const char *text, unsigned char color
     ssd1680_draw_text(x, y, text, color, font_size);
 }
 
+void BadgerDisplay_draw_image(int x, int y, int w, int h, const unsigned char *data) {
+    ssd1680_draw_image(x, y, w, h, data);
+}
+
 void BadgerDisplay_update(void) {
     ssd1680_update();
 }

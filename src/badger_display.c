@@ -1,5 +1,6 @@
 #include <mrubyc.h>
 #include "badger_display.h"
+#include "ssd1680_c_api.h"
 
 // PSRAM framebuffer pointer (set by mrbc_badger_display_init)
 static void *s_psram_fb = NULL;
@@ -44,8 +45,6 @@ c_set_pixel(mrbc_vm *vm, mrbc_value *v, int argc)
 
 /*
  * BadgerDisplay#draw_bitmap(x, y, w, h, data, color)
- *   data: Array of Integer (each int is one row, MSB = leftmost pixel)
- *   color: pixel value (0=black, 255=white)
  */
 static void
 c_draw_bitmap(mrbc_vm *vm, mrbc_value *v, int argc)
@@ -76,9 +75,6 @@ c_draw_bitmap(mrbc_vm *vm, mrbc_value *v, int argc)
 
 /*
  * BadgerDisplay#draw_text(x, y, text, color, font_size)
- *   text: String
- *   color: 0=black, 255=white
- *   font_size: 16 (8x16) or 32 (16x32)
  */
 static void
 c_draw_text(mrbc_vm *vm, mrbc_value *v, int argc)
@@ -89,6 +85,24 @@ c_draw_text(mrbc_vm *vm, mrbc_value *v, int argc)
   int color = GET_INT_ARG(4);
   int font_size = (argc >= 5) ? GET_INT_ARG(5) : 16;
   BadgerDisplay_draw_text(x, y, text, (unsigned char)color, font_size);
+  SET_NIL_RETURN();
+}
+
+/*
+ * BadgerDisplay#draw_image(name, x, y [, dest_w, dest_h])
+ *   name: String (asset name, e.g. "icon")
+ *   x, y: position
+ *   dest_w, dest_h: optional scaling dimensions
+ */
+static void
+c_draw_image(mrbc_vm *vm, mrbc_value *v, int argc)
+{
+  const char *name = (const char *)GET_STRING_ARG(1);
+  int x = GET_INT_ARG(2);
+  int y = GET_INT_ARG(3);
+  int dw = (argc >= 4) ? GET_INT_ARG(4) : 0;
+  int dh = (argc >= 5) ? GET_INT_ARG(5) : 0;
+  ssd1680_find_and_draw_image(name, x, y, dw, dh);
   SET_NIL_RETURN();
 }
 
@@ -143,6 +157,7 @@ mrbc_badger_display_init(mrbc_vm *vm, void *psram_fb)
   mrbc_define_method(vm, cls, "set_pixel", c_set_pixel);
   mrbc_define_method(vm, cls, "draw_bitmap", c_draw_bitmap);
   mrbc_define_method(vm, cls, "draw_text", c_draw_text);
+  mrbc_define_method(vm, cls, "draw_image", c_draw_image);
   mrbc_define_method(vm, cls, "update", c_update);
   mrbc_define_method(vm, cls, "set_update_speed", c_set_update_speed);
   mrbc_define_method(vm, cls, "width", c_width);

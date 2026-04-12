@@ -22,6 +22,8 @@ public:
     void set_pixel(int x, int y, uint8_t value);
     void draw_bitmap(int x, int y, int w, int h, const uint32_t *rows, uint8_t color);
     void draw_text(int x, int y, const char *text, uint8_t color, int font_size);
+    void draw_image(int x, int y, int w, int h, const uint8_t *data);
+    void draw_image_scaled(int x, int y, int src_w, int src_h, const uint8_t *data, int dst_w, int dst_h);
     void update();
     void busy_wait();
     bool set_update_speed(int speed);

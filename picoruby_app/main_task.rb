@@ -10,49 +10,60 @@ display = BadgerDisplay.new
 puts "BadgerDisplay initialized (#{display.width}x#{display.height})"
 display.set_update_speed(2)
 
-# --- Name Badge Demo ---
-puts "Drawing name badge..."
+$page = 0
+$page_changed = true
+PAGE_MAX = 1
 
-display.clear
+def draw_page0(display)
+  display.clear
 
-# Header bar (black background)
-w = display.width
-20.times do |y|
-  w.times do |x|
-    display.set_pixel(x, y, 0)
+  # Icon image (left side, scaled to 100x100)
+  display.draw_image("landscape", 4, 4, 100, 100)
+
+  # Header text (right of image)
+  display.draw_text(112, 8, "HELLO", 0, 16)
+  display.draw_text(112, 24, "MY NAME IS", 0, 16)
+
+  # Name (large)
+  display.draw_text(112, 56, "HOGEHOGE", 0, 32)
+
+  # Divider line
+  264.times do |x|
+    display.set_pixel(x, 108, 0)
   end
+
+  # Info lines
+  display.draw_text(8, 116, "Badger 2350 e-paper Badge", 0, 16)
+  display.draw_text(8, 136, "4-gray | PSRAM | FemtoRuby", 0, 16)
+  display.draw_text(8, 156, "UP/DOWN to switch pages", 0, 16)
+
+  # Border
+  w = display.width
+  h = display.height
+  w.times do |x|
+    display.set_pixel(x, 0, 0)
+    display.set_pixel(x, h - 1, 0)
+  end
+  h.times do |y|
+    display.set_pixel(0, y, 0)
+    display.set_pixel(w - 1, y, 0)
+  end
+
+  display.update
 end
 
-# Header text (white on black)
-display.draw_text(8, 2, "HELLO MY NAME IS", 255, 16)
+def draw_page1(display)
+  display.clear
 
-# Name (large)
-display.draw_text(20, 40, "PicoRuby", 0, 32)
+  # QR code centered (display is 264x176)
+  display.draw_image("landscape", 0, 0, display.width, display.height)
 
-# Divider line
-w.times do |x|
-  display.set_pixel(x, 80, 0)
+  display.update
 end
 
-# Info lines
-display.draw_text(8, 90, "Badger 2350 Badge Demo", 0, 16)
-display.draw_text(8, 110, "e-paper 264x176 4-gray", 0, 16)
-display.draw_text(8, 135, "Powered by mruby/c VM", 0, 16)
-
-# Border
-w = display.width
-h = display.height
-w.times do |x|
-  display.set_pixel(x, 0, 0)
-  display.set_pixel(x, h - 1, 0)
-end
-h.times do |y|
-  display.set_pixel(0, y, 0)
-  display.set_pixel(w - 1, y, 0)
-end
-
-display.update
-puts "Badge displayed!"
+# Initial draw
+draw_page0(display)
+puts "Page 0 displayed"
 
 # Turn off rear LEDs
 4.times do |pin|
@@ -60,5 +71,15 @@ puts "Badge displayed!"
 end
 
 while true
-  sleep 10
+  if $page_changed
+    $page_changed = false
+    if $page == 0
+      draw_page0(display)
+      puts "Page 0 displayed"
+    else
+      draw_page1(display)
+      puts "Page 1 displayed"
+    end
+  end
+  sleep_ms 100
 end

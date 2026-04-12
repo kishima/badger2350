@@ -163,6 +163,38 @@ void SSD1680Driver::draw_text(int x, int y, const char *text, uint8_t color, int
     }
 }
 
+// Draw 8bpp grayscale image (1 byte per pixel, 0=black 255=white)
+void SSD1680Driver::draw_image(int x, int y, int w, int h, const uint8_t *data) {
+    for (int row = 0; row < h; row++) {
+        int py = y + row;
+        if (py < 0 || py >= HEIGHT) continue;
+        for (int col = 0; col < w; col++) {
+            int px = x + col;
+            if (px < 0 || px >= WIDTH) continue;
+            uint8_t v = data[row * w + col];
+            uint32_t v32 = ((uint32_t)v << 16) | ((uint32_t)v << 8) | v;
+            framebuffer[px + py * WIDTH] = v32;
+        }
+    }
+}
+
+// Nearest-neighbor scaling
+void SSD1680Driver::draw_image_scaled(int x, int y, int src_w, int src_h, const uint8_t *data, int dst_w, int dst_h) {
+    for (int dy = 0; dy < dst_h; dy++) {
+        int py = y + dy;
+        if (py < 0 || py >= HEIGHT) continue;
+        int sy = dy * src_h / dst_h;
+        for (int dx = 0; dx < dst_w; dx++) {
+            int px = x + dx;
+            if (px < 0 || px >= WIDTH) continue;
+            int sx = dx * src_w / dst_w;
+            uint8_t v = data[sy * src_w + sx];
+            uint32_t v32 = ((uint32_t)v << 16) | ((uint32_t)v << 8) | v;
+            framebuffer[px + py * WIDTH] = v32;
+        }
+    }
+}
+
 bool SSD1680Driver::is_busy() {
     return gpio_get(BUSY);
 }

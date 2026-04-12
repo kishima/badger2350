@@ -55,6 +55,7 @@ target_include_directories(badger_picoruby PRIVATE
   ${CMAKE_SOURCE_DIR}
   ${CMAKE_BINARY_DIR}/mrb
   ${SSD1680_DIR}
+  ${SSD1680_DIR}/gen
   ${PSRAM_DIR}
   ${CMAKE_SOURCE_DIR}/../include
   ${PICORUBY_ROOT}/include
