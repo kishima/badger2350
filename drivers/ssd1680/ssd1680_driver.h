@@ -20,6 +20,8 @@ public:
     void init_with_buffer(uint32_t *fb);
     void clear();
     void set_pixel(int x, int y, uint8_t value);
+    void draw_bitmap(int x, int y, int w, int h, const uint32_t *rows, uint8_t color);
+    void draw_text(int x, int y, const char *text, uint8_t color, int font_size);
     void update();
     void busy_wait();
     bool set_update_speed(int speed);

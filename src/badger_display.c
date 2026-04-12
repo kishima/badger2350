@@ -43,6 +43,56 @@ c_set_pixel(mrbc_vm *vm, mrbc_value *v, int argc)
 }
 
 /*
+ * BadgerDisplay#draw_bitmap(x, y, w, h, data, color)
+ *   data: Array of Integer (each int is one row, MSB = leftmost pixel)
+ *   color: pixel value (0=black, 255=white)
+ */
+static void
+c_draw_bitmap(mrbc_vm *vm, mrbc_value *v, int argc)
+{
+  int x = GET_INT_ARG(1);
+  int y = GET_INT_ARG(2);
+  int w = GET_INT_ARG(3);
+  int h = GET_INT_ARG(4);
+  mrbc_value data = v[5];
+  int color = GET_INT_ARG(6);
+
+  if (data.tt != MRBC_TT_ARRAY) {
+    SET_NIL_RETURN();
+    return;
+  }
+
+  int len = mrbc_array_size(&data);
+  unsigned int rows[64];
+  if (len > 64) len = 64;
+  for (int i = 0; i < len; i++) {
+    mrbc_value item = mrbc_array_get(&data, i);
+    rows[i] = (unsigned int)item.i;
+  }
+
+  BadgerDisplay_draw_bitmap(x, y, w, h, rows, (unsigned char)color);
+  SET_NIL_RETURN();
+}
+
+/*
+ * BadgerDisplay#draw_text(x, y, text, color, font_size)
+ *   text: String
+ *   color: 0=black, 255=white
+ *   font_size: 16 (8x16) or 32 (16x32)
+ */
+static void
+c_draw_text(mrbc_vm *vm, mrbc_value *v, int argc)
+{
+  int x = GET_INT_ARG(1);
+  int y = GET_INT_ARG(2);
+  const char *text = (const char *)GET_STRING_ARG(3);
+  int color = GET_INT_ARG(4);
+  int font_size = (argc >= 5) ? GET_INT_ARG(5) : 16;
+  BadgerDisplay_draw_text(x, y, text, (unsigned char)color, font_size);
+  SET_NIL_RETURN();
+}
+
+/*
  * BadgerDisplay#update
  */
 static void
@@ -91,6 +141,8 @@ mrbc_badger_display_init(mrbc_vm *vm, void *psram_fb)
   mrbc_define_method(vm, cls, "new", c_new);
   mrbc_define_method(vm, cls, "clear", c_clear);
   mrbc_define_method(vm, cls, "set_pixel", c_set_pixel);
+  mrbc_define_method(vm, cls, "draw_bitmap", c_draw_bitmap);
+  mrbc_define_method(vm, cls, "draw_text", c_draw_text);
   mrbc_define_method(vm, cls, "update", c_update);
   mrbc_define_method(vm, cls, "set_update_speed", c_set_update_speed);
   mrbc_define_method(vm, cls, "width", c_width);

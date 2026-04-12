@@ -21,6 +21,14 @@ void ssd1680_set_pixel(int x, int y, unsigned char value) {
     driver.set_pixel(x, y, value);
 }
 
+void ssd1680_draw_bitmap(int x, int y, int w, int h, const unsigned int *rows, unsigned char color) {
+    driver.draw_bitmap(x, y, w, h, (const uint32_t *)rows, color);
+}
+
+void ssd1680_draw_text(int x, int y, const char *text, unsigned char color, int font_size) {
+    driver.draw_text(x, y, text, color, font_size);
+}
+
 void ssd1680_update(void) {
     driver.update();
 }

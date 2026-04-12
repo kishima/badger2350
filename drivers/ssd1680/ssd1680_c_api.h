@@ -12,6 +12,8 @@ void ssd1680_init(void);
 void ssd1680_init_with_psram(void *psram_base);
 void ssd1680_clear(void);
 void ssd1680_set_pixel(int x, int y, unsigned char value);
+void ssd1680_draw_bitmap(int x, int y, int w, int h, const unsigned int *rows, unsigned char color);
+void ssd1680_draw_text(int x, int y, const char *text, unsigned char color, int font_size);
 void ssd1680_update(void);
 void ssd1680_busy_wait(void);
 int  ssd1680_set_update_speed(int speed);

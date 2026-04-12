@@ -17,6 +17,14 @@ void BadgerDisplay_set_pixel(int x, int y, unsigned char value) {
     ssd1680_set_pixel(x, y, value);
 }
 
+void BadgerDisplay_draw_bitmap(int x, int y, int w, int h, const unsigned int *rows, unsigned char color) {
+    ssd1680_draw_bitmap(x, y, w, h, rows, color);
+}
+
+void BadgerDisplay_draw_text(int x, int y, const char *text, unsigned char color, int font_size) {
+    ssd1680_draw_text(x, y, text, color, font_size);
+}
+
 void BadgerDisplay_update(void) {
     ssd1680_update();
 }

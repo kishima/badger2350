@@ -45,3 +45,7 @@ void hal_abort(const char *s) {
     if (s) hal_write(1, s, strlen(s));
     while (1) { __asm volatile("wfi"); }
 }
+
+int hal_getchar(void) {
+    return getchar_timeout_us(0);
+}

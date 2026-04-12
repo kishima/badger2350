@@ -4,6 +4,10 @@
 #include <cmath>
 #include <cstring>
 
+// Terminus bitmap font tables (ASCII 0x20-0x7F, 1 byte per row)
+#include "terminus_8x16.h"
+#include "terminus_16x32.h"
+
 // RAM address constants
 enum RAM_FLAGS {
     X_START   = 0x00,
@@ -85,13 +89,78 @@ void SSD1680Driver::init_with_buffer(uint32_t *fb) {
 }
 
 void SSD1680Driver::clear() {
-    memset(framebuffer, 0xFF, sizeof(framebuffer));
+    memset(framebuffer, 0xFF, WIDTH * HEIGHT * sizeof(uint32_t));
 }
 
 void SSD1680Driver::set_pixel(int x, int y, uint8_t value) {
     if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) return;
     uint32_t v = value;
     framebuffer[x + y * WIDTH] = (v << 16) | (v << 8) | v;
+}
+
+void SSD1680Driver::draw_bitmap(int x, int y, int w, int h, const uint32_t *rows, uint8_t color) {
+    uint32_t c32 = ((uint32_t)color << 16) | ((uint32_t)color << 8) | color;
+    uint32_t bg = 0x00FFFFFF; // white background
+    for (int row = 0; row < h; row++) {
+        int py = y + row;
+        if (py < 0 || py >= HEIGHT) continue;
+        uint32_t bits = rows[row];
+        for (int col = 0; col < w; col++) {
+            int px = x + col;
+            if (px < 0 || px >= WIDTH) continue;
+            // MSB = leftmost pixel
+            if (bits & (1u << (31 - col))) {
+                framebuffer[px + py * WIDTH] = c32;
+            }
+        }
+    }
+}
+
+void SSD1680Driver::draw_text(int x, int y, const char *text, uint8_t color, int font_size) {
+    const uint8_t *font;
+    int char_w, char_h, bytes_per_char;
+
+    if (font_size == 32) {
+        font = terminus_16x32;
+        char_w = 16; char_h = 32;
+        bytes_per_char = char_h * 2; // 16 bits wide = 2 bytes per row
+    } else {
+        // Default: 8x16
+        font = terminus_8x16;
+        char_w = 8; char_h = 16;
+        bytes_per_char = char_h; // 8 bits wide = 1 byte per row
+    }
+
+    uint32_t c32 = ((uint32_t)color << 16) | ((uint32_t)color << 8) | color;
+    int cx = x;
+
+    while (*text) {
+        uint8_t ch = (uint8_t)*text++;
+        if (ch < 0x20 || ch > 0x7F) ch = '?';
+        int idx = ch - 0x20;
+        const uint8_t *glyph = font + idx * bytes_per_char;
+
+        for (int row = 0; row < char_h; row++) {
+            int py = y + row;
+            if (py < 0 || py >= HEIGHT) continue;
+
+            uint16_t bits;
+            if (char_w == 16) {
+                bits = ((uint16_t)glyph[row * 2] << 8) | glyph[row * 2 + 1];
+            } else {
+                bits = (uint16_t)glyph[row] << 8;
+            }
+
+            for (int col = 0; col < char_w; col++) {
+                int px = cx + col;
+                if (px < 0 || px >= WIDTH) continue;
+                if (bits & (0x8000 >> col)) {
+                    framebuffer[px + py * WIDTH] = c32;
+                }
+            }
+        }
+        cx += char_w;
+    }
 }
 
 bool SSD1680Driver::is_busy() {
