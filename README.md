@@ -1,79 +1,171 @@
-# Badger 2350<!-- omit in toc -->
+# Badger2350 PicoRuby
 
-A huge upgrade from the original Badger - launched four years ago - the new e-paper display delivers four crisp shades of grey for sharper images and clearer text.
+Firmware to control the Pimoroni Badger 2350 e-paper display using PicoRuby (v3.4.2).
 
-Get your very own Badger from [https://shop.pimoroni.com/products/badger-2350](https://shop.pimoroni.com/products/badger-2350)
+Note: The latest PicoRuby repository has been renamed to FemtoRuby.
 
-![Badger 2350 front](https://badgewa.re/static/images/badger_web_front.png)
+## Prerequisites
 
-- [Specs](#specs)
-- [Meet The Badgeware Family](#meet-the-badgeware-family)
-- [Help](#help)
-  - [Updating/Reflashing Firmware](#updatingreflashing-firmware)
-  - [Installing Apps](#installing-apps)
-  - [Configuring WiFi](#configuring-wifi)
-  - [API Documentation](#api-documentation)
+- Docker
+- Rake
 
-## Specs
+Tested on Ubuntu 22.04 on WSL2.
 
-* 2.7" 264×176 greyscale e-paper display
-* RP2350 + 16MB flash + 8MB PSRAM
-* WiFi + Bluetooth 5.2
-* USB-C + 1,000mAh battery
-* User + system buttons
-* Four-zone rear lighting
-* "Den Tester" lanyard
+## Quick Start
 
-## Meet The Badgeware Family
+```bash
+# Clone the repository (including submodules)
+git clone --branch picoruby-app --recurse-submodules git@github.com:kishima/badger2350.git
+cd badger2350
 
-* [Badger](https://github.com/pimoroni/badger2350) - 2.7" 264×176 greyscale e-paper
-* [Blinky](https://github.com/pimoroni/blinky2350) - 872 pixel LED display
-* [Tufty](https://github.com/pimoroni/tufty2350) - 2.8" 320×240 full-colour IPS LCD
+# Build the Docker image (first time only)
+rake image
 
-More details at [https://badgewa.re](https://badgewa.re)
+# Build the PicoRuby app
+rake picoruby
+```
 
-## Help
+`badger_picoruby.uf2` will be generated in `picoruby_app/build/`.
 
-### Updating/Reflashing Firmware
+## Flashing
 
-:warning: Our firmware comes in two flavours:
+1. Hold the BOOT button and press RESET to enter USB boot mode
+2. Copy `badger_picoruby.uf2` to the USB drive that appears
 
-1. `badger-vX.X.X-micropython-with-filesystem` which will replace all the apps and software on your device with the defaults, and
+## Rake Tasks
 
-2. `badger-vX.X.X-micropython.uf2` which will replace only the firmware.
+| Command | Description |
+|---------|-------------|
+| `rake build` | Build PicoRuby app (PicoRuby core + firmware) |
+| `rake clean` | Delete all build directories |
+| `rake image` | Build the Docker image |
+| `rake shell` | Open a shell inside the build container |
 
-Pick your desired firmware image from the latest release at [https://github.com/pimoroni/badger2350/releases/latest](https://github.com/pimoroni/badger2350/releases/latest)
+## Developing Ruby Apps
 
-Then:
+Write your Ruby code in `picoruby_app/main_task.rb`. This file is compiled to bytecode at build time and embedded into the firmware.
 
-* Connect your badge to your computer with a USB Type-C to USB A cable.
-* Turn your badge around so the back is facing you.
-* Press and hold the BOOT button towards the far left.
-* Briefly tap the RESET button to the right of BOOT.
-* A disk named "RP2350" should appear on your computer.
-* Drag and drop the firmware .uf2 onto this disk.
-* Your badge should update and reboot into the menu!
+```bash
+# Edit main_task.rb
+vi picoruby_app/main_task.rb
 
-### Installing Apps
+# Build & flash
+rake picoruby
+```
 
-* Connect your badge to your computer with a USB Type-C to USB A cable.
-* Turn your badge around so the back is facing you.
-* Double-tap the RESET button, located toward the right on the left-hand side of the badge.
-* A disk named "Badger2350" should appear on your computer.
-* Copy your app directory into "apps".
-* *Safely Unmount* the disk from your computer. This may take a second.
-* Your badge should reboot into the menu!
+## Task Architecture
 
-### Configuring WiFi
+Two Ruby tasks run concurrently via mrubyc VM cooperative multitasking.
 
-* Connect your badge to your computer with a USB Type-C to USB A cable.
-* Turn your badge around so the back is facing you.
-* Double-tap the RESET button, located toward the right on the left-hand side of the badge.
-* A disk named "Badger2350" should appear on your computer.
-* Edit the file "secrets.py" and fill in your WiFi credentials.
-* *Safely Unmount* the disk from your computer. This may take a second.
-* Your badge should reboot into the menu!
+| File | Role |
+|------|------|
+| `main_task.rb` | Display (e-paper drawing demos) |
+| `input_task.rb` | Input (button monitoring, power control) |
 
-### API Documentation
+To add a new task, add a `picorbc` compile target in `CMakeLists.txt` and call `mrbc_create_task()` in `main.c`.
 
-For comprehensive documentation of the Badgeware API, see: [https://badgewa.re/docs](https://badgewa.re/docs)
+## Ruby API
+
+### BadgerDisplay (E-Paper 264x176, 4-level grayscale)
+
+```ruby
+display = BadgerDisplay.new
+display.set_pixel(x, y, v)     # Set pixel value (v: 0=black, 255=white)
+display.clear                   # Clear framebuffer (all white)
+display.update                  # Push framebuffer to e-paper display
+display.set_update_speed(n)     # 0=SLOW, 1=NORMAL, 2=FAST, 3=TURBO
+display.width                   # => 264
+display.height                  # => 176
+```
+
+### Buttons
+
+Five user buttons (active low, pull-up initialized). Ready to use without setup.
+
+```ruby
+BTN_A    = 7
+BTN_B    = 9
+BTN_C    = 10
+BTN_UP   = 11
+BTN_DOWN = 6
+
+button_pressed?(BTN_A)          # => true/false
+```
+
+### GPIO
+
+```ruby
+# Output
+gpio_init_out(pin)              # Initialize pin as output
+gpio_write(pin, 1)              # HIGH
+gpio_write(pin, 0)              # LOW
+
+# Input
+gpio_init_in(pin, 1)            # Initialize as input (2nd arg 1 = pull-up)
+gpio_read(pin)                  # => 0 or 1
+```
+
+Rear white LEDs: GPIO 0-3
+
+```ruby
+4.times do |pin|
+  gpio_init_out(pin)
+  gpio_write(pin, 1)            # Turn on
+end
+```
+
+### Power Management
+
+```ruby
+vbus_connected?                 # => true when USB power is connected
+power_sleep                     # Sleep (wake on A button = reboot)
+power_sleep(9)                  # Wake on specified button (GPIO pin)
+shipping_mode                   # Full power off (wake only by reset)
+```
+
+### Utilities
+
+```ruby
+puts "message"                  # Print to CDC (USB serial)
+sleep 2                         # Sleep in seconds
+sleep_ms 100                    # Sleep in milliseconds
+```
+
+## Directory Structure
+
+```
+picoruby_app/          PicoRuby application
+  main.c               Entry point (VM startup, C bindings)
+  main_task.rb         Display task (e-paper drawing demos)
+  input_task.rb        Input task (button monitoring, power control)
+  hal_stub.c           HAL implementation (timer, IRQ, I/O)
+  badger2350.rb        PicoRuby build configuration
+  CMakeLists.txt       CMake build definition
+drivers/ssd1680/       E-paper display driver (SPI, SSD1680)
+src/                   Ruby bindings, display wrapper
+board/                 Board definition header
+lib/picoruby/          PicoRuby (submodule, v3.4.2)
+```
+
+## License
+
+This project uses the following open source software.
+
+### PicoRuby
+
+- Copyright (c) 2020 HASUMI Hitoshi
+- License: MIT
+- https://github.com/picoruby/picoruby
+
+### Raspberry Pi Pico SDK
+
+- Copyright (c) 2020 Raspberry Pi (Trading) Ltd.
+- License: BSD-3-Clause
+- https://github.com/raspberrypi/pico-sdk
+
+### Pimoroni SSD1680 Driver
+
+- E-paper display driver is based on Pimoroni's code
+- Copyright (c) Pimoroni Ltd.
+- License: MIT
+- https://github.com/pimoroni
