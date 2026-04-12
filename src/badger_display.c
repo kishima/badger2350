@@ -1,0 +1,89 @@
+#include <mrubyc.h>
+#include "badger_display.h"
+
+/*
+ * BadgerDisplay.new
+ */
+static void
+c_new(mrbc_vm *vm, mrbc_value *v, int argc)
+{
+  mrbc_value instance = mrbc_instance_new(vm, v[0].cls, 0);
+  BadgerDisplay_init();
+  SET_RETURN(instance);
+}
+
+/*
+ * BadgerDisplay#clear
+ */
+static void
+c_clear(mrbc_vm *vm, mrbc_value *v, int argc)
+{
+  BadgerDisplay_clear();
+  SET_NIL_RETURN();
+}
+
+/*
+ * BadgerDisplay#set_pixel(x, y, value)
+ */
+static void
+c_set_pixel(mrbc_vm *vm, mrbc_value *v, int argc)
+{
+  int x = GET_INT_ARG(1);
+  int y = GET_INT_ARG(2);
+  int val = GET_INT_ARG(3);
+  BadgerDisplay_set_pixel(x, y, (unsigned char)val);
+  SET_NIL_RETURN();
+}
+
+/*
+ * BadgerDisplay#update
+ */
+static void
+c_update(mrbc_vm *vm, mrbc_value *v, int argc)
+{
+  BadgerDisplay_update();
+  SET_NIL_RETURN();
+}
+
+/*
+ * BadgerDisplay#set_update_speed(speed)
+ */
+static void
+c_set_update_speed(mrbc_vm *vm, mrbc_value *v, int argc)
+{
+  int speed = GET_INT_ARG(1);
+  BadgerDisplay_set_update_speed(speed);
+  SET_NIL_RETURN();
+}
+
+/*
+ * BadgerDisplay#width
+ */
+static void
+c_width(mrbc_vm *vm, mrbc_value *v, int argc)
+{
+  SET_INT_RETURN(BadgerDisplay_get_width());
+}
+
+/*
+ * BadgerDisplay#height
+ */
+static void
+c_height(mrbc_vm *vm, mrbc_value *v, int argc)
+{
+  SET_INT_RETURN(BadgerDisplay_get_height());
+}
+
+void
+mrbc_badger_display_init(mrbc_vm *vm)
+{
+  mrbc_class *cls = mrbc_define_class(vm, "BadgerDisplay", mrbc_class_object);
+
+  mrbc_define_method(vm, cls, "new", c_new);
+  mrbc_define_method(vm, cls, "clear", c_clear);
+  mrbc_define_method(vm, cls, "set_pixel", c_set_pixel);
+  mrbc_define_method(vm, cls, "update", c_update);
+  mrbc_define_method(vm, cls, "set_update_speed", c_set_update_speed);
+  mrbc_define_method(vm, cls, "width", c_width);
+  mrbc_define_method(vm, cls, "height", c_height);
+}
