@@ -22,6 +22,10 @@ add_custom_target(main_task
   COMMAND ${PICORBC} -Bmain_task -o${CMAKE_BINARY_DIR}/mrb/main_task.c ${CMAKE_SOURCE_DIR}/main_task.rb
   DEPENDS ${CMAKE_SOURCE_DIR}/main_task.rb
 )
+add_custom_target(input_task
+  COMMAND ${PICORBC} -Binput_task -o${CMAKE_BINARY_DIR}/mrb/input_task.c ${CMAKE_SOURCE_DIR}/input_task.rb
+  DEPENDS ${CMAKE_SOURCE_DIR}/input_task.rb
+)
 
 add_executable(badger_picoruby
   main.c
@@ -31,7 +35,7 @@ add_executable(badger_picoruby
   ${CMAKE_SOURCE_DIR}/../src/badger_display.c
   ${CMAKE_SOURCE_DIR}/../src/badger_port.c
 )
-add_dependencies(badger_picoruby mrbdir main_task)
+add_dependencies(badger_picoruby mrbdir main_task input_task)
 
 target_link_directories(badger_picoruby PRIVATE
   ${PICORUBY_ROOT}/build/${R2P2_CONFIG}/lib
@@ -41,6 +45,7 @@ target_link_libraries(badger_picoruby
   pico_stdlib
   hardware_spi
   hardware_gpio
+  hardware_powman
   mruby
 )
 

@@ -4,8 +4,15 @@
 #include <mrubyc.h>
 #include "hal.h"
 #include "badger_display.h"
+#include "hardware/powman.h"
+#include "hardware/structs/usb.h"
+#include "hardware/clocks.h"
+#include "hardware/pll.h"
+#include "hardware/vreg.h"
+#include "hardware/resets.h"
 
 #include "main_task.c"
+#include "input_task.c"
 
 extern void mrbc_badger_display_init(mrbc_vm *vm);
 
@@ -93,6 +100,75 @@ static void c_vbus_connected(mrbc_vm *vm, mrbc_value *v, int argc) {
     SET_BOOL_RETURN(gpio_get(VBUS_DETECT));
 }
 
+// --- Power management (powman) ---
+
+static void powman_prepare_off(void) {
+    set_sys_clock_48mhz();
+
+    reset_block_mask(RESETS_RESET_USBCTRL_BITS);
+    unreset_block_mask_wait_blocking(RESETS_RESET_USBCTRL_BITS);
+    usb_hw->muxing = USB_USB_MUXING_TO_PHY_BITS | USB_USB_MUXING_SOFTCON_BITS;
+    usb_hw->main_ctrl = USB_MAIN_CTRL_CONTROLLER_EN_BITS;
+    usb_hw->phy_direct = USB_USBPHY_DIRECT_TX_PD_BITS | USB_USBPHY_DIRECT_RX_PD_BITS |
+                         USB_USBPHY_DIRECT_DM_PULLDN_EN_BITS | USB_USBPHY_DIRECT_DP_PULLDN_EN_BITS;
+
+    powman_set_debug_power_request_ignored(true);
+    powman_timer_start();
+    powman_timer_set_ms(0);
+}
+
+static int powman_enter_off(void) {
+    powman_power_state off_state = POWMAN_POWER_STATE_NONE;
+    powman_power_state on_state = POWMAN_POWER_STATE_NONE;
+    on_state = powman_power_state_with_domain_on(on_state, POWMAN_POWER_DOMAIN_SWITCHED_CORE);
+    on_state = powman_power_state_with_domain_on(on_state, POWMAN_POWER_DOMAIN_XIP_CACHE);
+
+    if (!powman_configure_wakeup_state(off_state, on_state)) {
+        return -1;
+    }
+
+    powman_hw->boot[0] = 0;
+    powman_hw->boot[1] = 0;
+    powman_hw->boot[2] = 0;
+    powman_hw->boot[3] = 0;
+
+    powman_set_power_state(off_state);
+    while (true) __asm volatile("wfi");
+}
+
+// shipping_mode - complete power off, wake only by reset
+static void c_shipping_mode(mrbc_vm *vm, mrbc_value *v, int argc) {
+    printf("Entering shipping mode...\n");
+
+    gpio_put(SW_POWER_EN, false);
+
+    // Turn off rear LEDs
+    for (int i = 0; i <= 3; i++) gpio_put(i, false);
+
+    powman_prepare_off();
+    powman_enter_off();
+}
+
+// power_sleep - sleep until button press, wake = reboot
+static void c_power_sleep(mrbc_vm *vm, mrbc_value *v, int argc) {
+    int wake_pin = (argc >= 1) ? GET_INT_ARG(1) : BTN_A;
+    printf("Sleeping... wake on GPIO %d\n", wake_pin);
+
+    gpio_put(SW_POWER_EN, false);
+
+    // Turn off rear LEDs
+    for (int i = 0; i <= 3; i++) gpio_put(i, false);
+
+    powman_prepare_off();
+
+    gpio_init(wake_pin);
+    gpio_set_dir(wake_pin, GPIO_IN);
+    gpio_set_pulls(wake_pin, true, false);
+    powman_enable_gpio_wakeup(0, wake_pin, false, false);
+
+    powman_enter_off();
+}
+
 int main() {
     stdio_init_all();
     sleep_ms(2000);
@@ -108,7 +184,14 @@ int main() {
         while(1) sleep_ms(1000);
     }
     mrbc_set_task_name(tcb_main, "main_task");
-    printf("[2] task created\n");
+
+    mrbc_tcb *tcb_input = mrbc_create_task(input_task, 0);
+    if (!tcb_input) {
+        printf("ERROR: mrbc_create_task(input) failed\n");
+        while(1) sleep_ms(1000);
+    }
+    mrbc_set_task_name(tcb_input, "input_task");
+    printf("[2] tasks created (main + input)\n");
 
     mrbc_vm *vm = &tcb_main->vm;
     mrbc_define_method(vm, mrbc_class_object, "puts", c_puts);
@@ -118,6 +201,8 @@ int main() {
     mrbc_define_method(vm, mrbc_class_object, "gpio_read", c_gpio_read);
     mrbc_define_method(vm, mrbc_class_object, "button_pressed?", c_button_pressed);
     mrbc_define_method(vm, mrbc_class_object, "vbus_connected?", c_vbus_connected);
+    mrbc_define_method(vm, mrbc_class_object, "shipping_mode", c_shipping_mode);
+    mrbc_define_method(vm, mrbc_class_object, "power_sleep", c_power_sleep);
 
     board_init_buttons();
     board_init_power();
